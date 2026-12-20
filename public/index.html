@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="JAV Finder 5.0 — Smart Discovery & Metadata Research">
+  <title>JAV Finder 5.0</title>
+  <link rel="stylesheet" href="./assets/style.css">
+<style>[hidden]{display:none!important}.movie-meta{overflow-wrap:anywhere}.refresh-status{overflow-wrap:anywhere}</style></head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#" data-view="discover">
+      <span class="brand-mark">JF</span>
+      <span><b>JAV FINDER</b><small>SMART DISCOVERY 5.0</small></span>
+    </a>
+    <div class="side-label">WORKSPACE</div>
+    <nav class="side-nav" aria-label="Điều hướng chính">
+      <button class="nav-item active" data-view="discover"><span>⌕</span> Khám phá</button>
+      <button class="nav-item" data-view="history"><span>◷</span> Lịch sử tìm kiếm <i id="historyCount">0</i></button>
+      <button class="nav-item" data-view="saved"><span>☆</span> Đã lưu <i id="savedCount">0</i></button>
+      <button class="nav-item" data-view="recent"><span>↺</span> Gần đây <i id="recentCount">0</i></button>
+    </nav>
+    <div class="side-bottom">
+      <div class="side-label">SYSTEM</div>
+      <button class="nav-item" data-view="settings"><span>⚙</span> Cài đặt</button>
+      <div class="backend-mini"><span class="pulse" id="backendDot"></span><span id="backendLabel">Chưa kiểm tra backend</span></div>
+      <div class="side-foot">PERSONAL RESEARCH TOOL<br>Metadata cần được xác minh tại nguồn.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Mở menu">☰</button>
+      <div class="crumb">Workspace <span>/</span> <b id="pageCrumb">Khám phá</b></div>
+      <div class="top-actions">
+        <span class="api-pill"><span class="pulse" id="topBackendDot"></span><span id="topBackendText">Backend chưa kiểm tra</span></span>
+        <button class="icon-btn" id="topSettings" title="Cài đặt">⚙</button>
+      </div>
+    </header>
+
+    <section class="page active" id="page-discover">
+      <div class="welcome">
+        <div><div class="eyebrow">JAV METADATA RESEARCH · SMART WORKSPACE</div>
+          <h1>Khám phá <em>thông minh hơn.</em></h1>
+          <p>Tìm kiếm đa hướng, giữ kết quả cũ và tiếp tục khám phá mà không lặp lại.</p>
+        </div>
+        <div class="welcome-chip"><span>✦</span> SMART REFRESH ENGINE</div>
+      </div>
+
+      <section class="panel search-panel">
+        <div class="panel-title"><div><span class="step">01</span><div><h2>Smart Discovery</h2><p>Nhập mã phim, diễn viên, hãng hoặc mô tả tự nhiên.</p></div></div>
+          <span class="subtle-badge">SERPAPI · GOOGLE JP</span>
+        </div>
+        <label for="brief">Truy vấn của bạn</label>
+        <textarea id="brief" rows="3" placeholder="Ví dụ: mã phim ABC-123, tên diễn viên, hoặc mô tả cốt truyện bằng tiếng Việt..."></textarea>
+        <div class="quick-fields">
+          <div><label for="actress">Diễn viên</label><input id="actress" placeholder="Tên / tên Nhật"></div>
+          <div><label for="maker">Hãng / mã phim</label><input id="maker" placeholder="Hãng, series, mã phim"></div>
+          <div><label for="mood">Mood / chủ đề</label><input id="mood" placeholder="Drama, NTR, romance..."></div>
+          <div><label for="year">Năm phát hành</label><select id="year"><option value="">Không giới hạn</option><option value="2025..2026">2025–2026</option><option value="2020..2024">2020–2024</option><option value="2015..2019">2015–2019</option><option value="2010..2014">2010–2014</option><option value="2000..2009">2000–2009</option><option value="before:2000">Trước 2000</option></select></div>
+        </div>
+        <div class="toggle-line"><label class="checkline"><input id="previewOnly" type="checkbox"> Chỉ ưu tiên kết quả có ảnh preview</label>
+          <label class="select-inline">Ưu tiên <select id="priority"><option value="balanced">Cân bằng</option><option value="code">Mã phim & metadata</option><option value="actress">Diễn viên</option><option value="maker">Hãng / series</option><option value="mood">Mood / nội dung</option></select></label>
+        </div>
+        <div class="tag-workspace hidden" id="tagWorkspace">
+          <div class="tag-head"><div><b>Tag mở rộng</b><small>Chọn tag muốn đưa vào truy vấn.</small></div><span class="count-pill" id="tagCount">0 đã chọn</span></div>
+          <div id="tagGroups" class="tag-groups"></div>
+          <div class="custom-tag-row"><input id="customTag" placeholder="Thêm tag Nhật / Anh / Việt"><button class="btn btn-quiet" id="addTag">+ Thêm tag</button></div>
+        </div>
+        <label for="mustTags">Tag bắt buộc · tùy chọn</label>
+<input id="mustTags" placeholder="Ví dụ: văn phòng, drama" style="width:100%">
+<small>Mỗi tag cách nhau bằng dấu phẩy. Chỉ giữ nguồn có đủ tag trong tiêu đề hoặc mô tả. Áp dụng cho lần tìm mới và Tìm tương tự.</small>
+<div class="toggle-line"><label class="checkline"><input type="checkbox" id="localOnly"> Chỉ tìm trong kho máy</label><small id="catalogCount" role="status"></small></div>
+<details><summary style="cursor:pointer">Quản lý kho metadata</summary><p>Kho lưu tiêu đề, mô tả, nguồn, ngày và liên kết trong trình duyệt. Nhập JSON sẽ cập nhật các nguồn trùng URL. Chỉ nhập bản sao bạn tin cậy.</p>
+<div class="search-tools" style="flex-wrap:wrap"><button class="btn btn-quiet" id="exportDB">Xuất JSON</button><label class="btn btn-quiet" style="cursor:pointer">Nhập JSON<input hidden type="file" id="importDB" accept=".json"></label><button class="btn btn-text" id="wipeDB">Xóa kho</button></div></details>
+<div class="search-footer">
+          <div class="search-tools"><button class="btn btn-quiet" id="analyze">✦ Phân tích & mở rộng tag</button><button class="btn btn-text" id="copyPrompt">Copy research prompt</button></div>
+          <div class="search-tools"><button class="btn btn-text" id="reset">Đặt lại</button><button class="btn btn-primary" id="search">⌕ Tìm metadata</button></div>
+        </div>
+        <div class="status-line" id="status" role="status">Sẵn sàng. Kết nối backend để bắt đầu tìm kiếm.</div>
+      </section>
+
+      <section class="results-section hidden" id="resultsPanel">
+        <div class="results-head"><div><div class="eyebrow">DISCOVERY RESULTS</div><h2>Kết quả tìm kiếm</h2><p id="resultSummary">Kết quả nguồn web — chưa mặc định là metadata đã xác minh.</p></div>
+          <div class="view-switch"><button class="active" data-layout="visual">▦ Visual</button><button data-layout="compact">☷ Compact</button></div>
+        </div>
+        <section class="refresh-panel">
+          <div class="refresh-icon">⟳</div>
+          <div class="refresh-main"><div class="refresh-title"><b>Smart Refresh</b><span class="live-label">KEEP RESULTS</span></div>
+            <p>Giữ nguyên truy vấn và bộ lọc. Tìm theo hướng khác, loại mã trùng và chỉ bổ sung kết quả mới.</p>
+            <button hidden id="backList" class="btn btn-quiet" style="margin-bottom:8px">← Quay lại danh sách</button><div class="refresh-controls">
+              <label>Chiến lược <select id="refreshStrategy"><option value="expanded">Từ khóa mở rộng (JP + EN)</option><option value="source">Nguồn / cách diễn đạt khác</option><option value="actress">Ưu tiên diễn viên</option><option value="maker">Ưu tiên hãng</option><option value="mood">Mood tương tự</option></select></label>
+              <button class="btn btn-primary" id="refresh">⟳ Tìm thêm kết quả khác</button>
+            </div>
+            <div class="refresh-status" id="refreshStatus">Chưa chạy Smart Refresh trong phiên này.</div>
+          </div>
+        </section>
+        <div class="result-toolbar"><div class="result-count" id="resultCount">0 kết quả</div><div class="sort-tools"><span id="dedupeInfo">Chống trùng theo mã phát hiện và URL</span><select id="sortMode"><option value="relevance">Best match</option><option value="newest">Google newest</option></select></div></div>
+        <div class="movie-grid visual" id="results"></div>
+        
+      </section>
+    </section>
+
+    <section class="page" id="page-history">
+      <div class="page-heading"><div class="eyebrow">PERSONAL LIBRARY</div><h1>Lịch sử tìm kiếm</h1><p>Chỉ lưu truy vấn để bạn mở lại, không tự suy diễn thành sở thích.</p></div>
+      <div class="panel"><div class="list-heading"><h2>Truy vấn gần nhất</h2><button class="btn btn-danger-quiet" id="clearHistory">Xóa toàn bộ lịch sử</button></div><div id="historyList" class="library-list"></div></div>
+    </section>
+    <section class="page" id="page-saved">
+      <div class="page-heading"><div class="eyebrow">PERSONAL LIBRARY</div><h1>Đã lưu & ứng viên</h1><p>Các nguồn bạn chủ động lưu để nghiên cứu tiếp.</p></div>
+      <div class="panel"><div class="list-heading"><h2>Danh sách đã lưu</h2><button class="btn btn-quiet" id="exportCsv">⇩ Xuất CSV</button></div><div id="savedList" class="library-list"></div></div>
+    </section>
+    <section class="page" id="page-recent">
+      <div class="page-heading"><div class="eyebrow">PERSONAL LIBRARY</div><h1>Vừa xem</h1><p>Các kết quả bạn đã mở chi tiết gần đây.</p></div>
+      <div class="panel"><div class="list-heading"><h2>Phim / nguồn vừa xem</h2><button class="btn btn-danger-quiet" id="clearRecent">Xóa toàn bộ</button></div><div id="recentList" class="library-list"></div></div>
+    </section>
+    <section class="page" id="page-settings">
+      <div class="page-heading"><div class="eyebrow">SYSTEM PREFERENCES</div><h1>Cài đặt</h1><p>Cấu hình kết nối và dữ liệu lưu trên trình duyệt.</p></div>
+      <div class="panel settings-panel"><h2>Kết nối backend</h2><p>URL Render của backend Express. API key chỉ nằm trên server.</p><label for="apiBase">Backend API URL</label><div class="input-row"><input id="apiBase" type="url" placeholder="https://your-service.onrender.com"><button class="btn btn-primary" id="saveApi">Kiểm tra & lưu</button></div><div class="status-line" id="settingsStatus">Chưa kiểm tra.</div>
+        <div class="settings-note"><b>Trạng thái tích hợp</b><ul><li>Tìm kiếm web và ảnh: cần backend + SERPAPI_KEY.</li><li>Smart Refresh: dùng nhiều truy vấn SerpAPI; không giả lập dữ liệu.</li><li>AI: chưa kết nối mô hình AI. Phân tích tag hiện dùng bộ quy tắc cục bộ.</li><li>Thông tin diễn viên, hãng, năm và mã phim chỉ hiển thị khi nguồn cung cấp hoặc tiêu đề có chuỗi mã nhận diện được; vẫn cần xác minh.</li></ul></div>
+      </div>
+      <div class="panel"><h2>Dữ liệu cá nhân trên thiết bị</h2><p>Lịch sử, phim vừa xem và danh sách đã lưu được giữ trong localStorage của trình duyệt.</p><button class="btn btn-danger-quiet" id="clearAllData">Xóa toàn bộ dữ liệu Finder trên thiết bị này</button></div>
+    </section>
+
+    <footer class="footer">JAV FINDER 5.0 · No account · Local library · Source-first metadata research</footer>
+  </main>
+</div>
+
+<div class="modal hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="modal-backdrop" data-close="detail"></div><article class="detail-dialog">
+    <button class="modal-close" id="closeDetail" aria-label="Đóng">×</button>
+    <div id="detailContent"></div>
+  </article>
+</div>
+<div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true"><button id="closeLightbox" class="lightbox-close">×</button><img id="lightboxImage" alt="Ảnh phóng to"><div id="lightboxCaption"></div><a id="lightboxSource" target="_blank" rel="noopener noreferrer">Mở nguồn ảnh ↗</a></div>
+<script src="./assets/discovery.js?v=5" defer></script>
+<script src="./assets/app.js?v=5" defer></script>
+</body>
+</html>
