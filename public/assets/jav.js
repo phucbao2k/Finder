@@ -28,16 +28,24 @@ const JavImport=(()=>{
   if(!clean)return "Thiếu tiêu đề";
   const {title,snippet}=clean;
   if(junk.test(title+" "+snippet)||/\b(?:top \d+|ranking|compilation list)\b|作品一覧|人気ランキング/i.test(title))return "Có dấu hiệu sản phẩm hoặc trang tổng hợp";
+  const path=info.url.split("?")[0].split("/").slice(3).join("/");
   const ids=codes(title);
+  const pathIDs=codes(path);
+  if(!ids.length&&pathIDs.length===1&&/^(?:movies?|v|product|works?)\//i.test(path)&&/^(?:javdatabase.com|javdb.com)$/.test(info.domain))ids.push(pathIDs[0]);
   if(ids.length!==1)return "Tiêu đề thiếu mã duy nhất";
   const code=ids[0];
-  const other=codes(snippet).some(id=>id!==code);
-  const inPath=codes(info.url.split("?")[0].split("/").slice(3).join("/"));
-  if(other||inPath.some(x=>x!==code))return "Có nhiều mã hoặc mã mâu thuẫn";
+  const same=id=>id===code||id.replace(/-0+(?=\d)/,"-")===code.replace(/-0+(?=\d)/,"-");
+  const other=codes(snippet).some(id=>!same(id));
+  const inPath=pathIDs;
+  const cid=new URL(info.url).searchParams.get("cid");
+  if(cid)inPath.push(...codes(cid));
+  const safeSnippet=other?snippet.split(/(?:related(?: movies)?|similar titles|関連作品|おすすめ作品|作品一覧|cùng thể loại)\s*[:：]?/i)[0].trim():snippet;
+  if(inPath.some(x=>!same(x))||codes(safeSnippet).some(id=>!same(id)))return "Có nhiều mã hoặc mã mâu thuẫn";
   const signal=/出演|女優|メーカー|品番|発売日|配信日|監督|作品紹介|映像時間|\b(?:jav|actress|actresses|performer|cast|studio|director|release date|japanese adult video)\b|diễn viên|ngày phát hành/iu.test(title+" "+snippet);
   const film=/javlibrary\.com|javdatabase\.com|javdb\.com/.test(info.domain)&&/\/(?:movies?\/|v\/|[^/]*\?v=|[^/]*\?v=)/i.test(info.url);
-  if(!signal&&!film)return "Chưa có dấu hiệu metadata phim";
-  return {title:code+" · "+title.replace(/^[a-z]{2,8}[-_‐‑– ]?\d{2,6}\b\s*[-:·|]?\s*/i,""),link:info.url,snippet,source:info.domain};
+  const confirmedPath=inPath.some(same);
+  if(!signal&&!film&&!confirmedPath)return "Chưa có dấu hiệu metadata phim";
+  return {title:code+" · "+title.replace(/^[a-z]{2,8}[-_‐‑– ]?\d{2,6}\b\s*[-:·|]?\s*/i,""),link:info.url,snippet:safeSnippet,source:info.domain};
  }
  function parse(raw){
   const input=raw.trim();
@@ -123,5 +131,5 @@ const JavImport=(()=>{
   }
   return items.length?JSON.stringify({items}):plain;
  }
- return {clipboardText,parse,sites,get bookmark(){return "javascript:("+copyVisible.toString().replace(/\n/g," ")+")("+JSON.stringify(new URL("./receive.html",document.baseURI).href)+")"}};
+ return {validate,clipboardText,parse,sites,get bookmark(){return "javascript:("+copyVisible.toString().replace(/\n/g," ")+")("+JSON.stringify(new URL("./receive.html",document.baseURI).href)+")"}};
 })();

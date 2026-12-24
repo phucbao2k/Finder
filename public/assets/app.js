@@ -84,7 +84,7 @@ function directGoogle(images){
  if(!parts.length)return setStatus("Nhập mã hoặc mô tả để mở Google.",true);
  const query=[...new Set(parts),...avoidTags().map(t=>"-"+quote(t))].join(" ");
  if(!images)armBridge();
- const jp=D.tags(f.brief).map(g=>g[0]).filter(t=>!query.includes(t));
+ const jp=(byExample?[]:D.tags(f.brief)).map(g=>g[0]).filter(t=>!query.includes(t));
  window.open(queryLink(images?query:[query,...jp.slice(0,3),JavImport.sites].join(" "))+(images?"&udm=2":""),"_blank","noopener,noreferrer");
 }
 function makePrompt(f){return ["Nghiên cứu metadata JAV theo mô tả sau:",`Mô tả: ${f.brief||"Không có"}`,`Tag: ${f.tags.join(", ")||"Không có"}`,`Diễn viên: ${f.actress||"Không giới hạn"}`,`Hãng / mã: ${f.maker||"Không giới hạn"}`,`Mood: ${f.mood||"Không giới hạn"}`,`Năm: ${f.year||"Không giới hạn"}`,"Tìm catalog Nhật và nguồn đáng tin cậy. Không tự tạo mã; phân biệt dữ kiện xác nhận với suy luận."].join("\n");}
@@ -378,9 +378,23 @@ function paint73(){
  $("resultsPanel").classList.toggle("imported",!!active?.imported);
  box.hidden=!s;
  $("refresh").hidden=!!s?.offline73;
+ const less=$("less73");less.hidden=true;less.replaceChildren();
  if(!s){box.replaceChildren?.();$("rank73").textContent="";return;}
  if(!state.results.length&&$("results").querySelector(".empty-state"))$("results").querySelector(".empty-state").textContent="Chưa có mã đủ phù hợp. Thêm nguồn hoặc thử bớt tag bắt buộc.";
  const o=s.plan73,p=s.db73?.get(o.root),e=escapeHtml;
+ const shown=new Set(state.results.map(extractCode));
+ const weak=s.pool73.filter(r=>!shown.has(extractCode(r))&&!o.skip.has(extractCode(r))&&!r.score&&s.sessionLinks?.has(r.link));
+ if(weak.length){
+  less.hidden=false;
+  const summary=document.createElement("summary");
+  summary.textContent="Chưa đủ dữ liệu để xếp hạng · "+weak.length+" mã";
+  less.append(summary);
+  const description=document.createElement("p");description.textContent="Các mã qua lọc nguồn nhưng chưa có bằng chứng giống mẫu. Hiện tối đa 20 mã để kiểm tra.";less.append(description);
+  for(const item of weak.slice(0,20)){
+   const a=document.createElement("a");a.target="_blank";a.rel="noopener noreferrer";
+   a.href=item.link;a.textContent=item.title+" ↗";less.append(a);
+  }
+ }
  const profileNames=s.db73?.get(o.pivot)?.fields?.[o.field];
  const summary=root=>root?.tags.slice(0,5).join(" · ");
  const hints=[o.focus,profileNames?.join(", "), o.required.length?"Bắt buộc · "+o.required.join(", "):"",o.avoid.length?"Loại · "+o.avoid.join(", "):"",o.ignoreActor?"Bỏ qua diễn viên":"",o.ignoreMaker?"Bỏ qua hãng":""].filter(Boolean);
@@ -388,7 +402,7 @@ function paint73(){
  '<br><small>'+e(hints.join(" · ")||summary(p)||"Thêm đặc điểm ở ô ưu tiên nếu thiếu dữ liệu.")+'</small>'+
  '<details><summary>Hồ sơ và các hướng tìm · '+s.calls+' lượt web</summary>'+
  proof73(p)+'<ul>'+s.paths.map(x=>'<li>'+e(x.label)+' · '+e(x.q)+' <a href="'+e(queryLink(x.q))+'" target="_blank" rel="noopener noreferrer">Google ↗</a></li>').join("")+'</ul>'+
- '<small>'+e(s.logs.join(" · "))+'</small></details>'+
+ '<small>'+e(s.logs.join(" · "))+'</small><ul>'+[...(s.stats?.rejected||[])].map(([reason,n])=>'<li>'+e(reason)+' · '+n+'</li>').join("")+'</ul></details>'+
  (o.skip.size?'<button type="button" class="btn btn-quiet" id="undo73">Hiện lại '+o.skip.size+' mục ẩn</button>':'');
  if($("undo73"))$("undo73").onclick=()=>{if(!state.searchBusy){o.skip.clear();redraw73(s);}};
  box.querySelector("details").open=s.expanded||false;
@@ -420,13 +434,20 @@ function options73(code,actorField,follow){
  opts.twoHop=$("hop73").checked;
  return opts;
 }
-function normalize73(rows){
+function normalize73(rows,stats){
  const valid=[];
  for(const raw of rows){
   const row=D.clean(raw);
-  if(!row?.movieKey)continue;
-  if(!JavImport.parse(JSON.stringify([row])).accepted.length)continue;
-  valid.push(row);
+  const match=row?JavImport.validate(row):"Dữ liệu thiếu tên hoặc link";
+  if(stats)stats.total++;
+  if(typeof match==="string"){
+   if(stats)stats.rejected.set(match,1+(stats.rejected.get(match)||0));
+   continue;
+  }
+  const key=D.code(match);
+  if(!key)continue;
+  if(stats)stats.ok++;
+  valid.push({...row,title:row.movieKey===key?row.title:match.title,movieKey:key,snippet:match.snippet,link:match.link});
  }
  return valid;
 }
@@ -435,7 +456,7 @@ async function start73(code,row,field,repeat=false,sourceBatch=null){
  const prior=active;
  const imported=sourceBatch||(row||repeat?prior?.imported:null);
  const opts=repeat?prior.plan73:options73(code,field,!!row&&!!prior?.plan73);
- if(row&&!prior?.plan73&&prior?.ref?.code&&prior.ref.code===code&&!byExample)opts.focus=[currentFilters().mood,...selectedTags()].join(" ");
+ if(row&&!prior?.plan73&&prior?.ref?.code&&prior.ref.code===code&&!byExample)opts.focus=[$("focus73").value.trim(),currentFilters().mood,...selectedTags()].join(" ").trim();
  if(row&&prior&&!repeat){
   previous.push({active:prior,pages,results:state.results});if(previous.length>8)previous.shift();
  }else if(!repeat){previous=[];state.lastPrompt=makePrompt(currentFilters());}
@@ -454,10 +475,14 @@ async function start73(code,row,field,repeat=false,sourceBatch=null){
  if(!repeat){state.results=[];renderResults();}
  $("refreshStatus").textContent="Đang đối chiếu mã và nguồn…";
  const pulled=[];
+ s.sessionLinks??=new Set();
+ const stats={total:0,ok:0,rejected:new Map()};s.stats=stats;
+ s.logs=[];
  try{
   const local=imported||await D.all().catch(e=>{dbError(e);return [];});
-  const raw=normalize73(local);
+  const raw=normalize73(local,imported||!budget?stats:null);
   if(row&&!row.mode73&&!raw.some(r=>r.link===row.link))raw.push(...normalize73([row]));
+  if(imported)for(const row of raw)s.sessionLinks.add(row.link);
   let used=0;
   const fetchPath=async path=>{
    const start=s.used.get(path.q)||0;
@@ -466,15 +491,16 @@ async function start73(code,row,field,repeat=false,sourceBatch=null){
    $("refreshStatus").textContent="Đang tìm · "+path.label+" · "+used+"/"+budget;
    try{
     const res=await apiSearch(path.q,"web","relevance",start);
-    const rows=normalize73(res.results||[]);
+    const rows=normalize73(res.results||[],stats);
+    for(const row of rows)s.sessionLinks.add(row.link);
     pulled.push(...rows);s.used.set(path.q,start+10);
-    s.logs.push(path.label+" +"+rows.length);
+    s.logs.push(path.label+" ["+path.q+"] "+rows.length+"/"+(res.results||[]).length);
    }catch(e){s.logs.push(path.label+" lỗi · "+e.message);}
   };
   const update=()=>{
    s.db73=R.catalog([...raw,...pulled]);
    const root=s.db73.get(opts.root),pivot=s.db73.get(opts.pivot);
-   s.semantic=[opts.focus,...opts.required,root?.vector,pivot!==root?pivot?.vector:""].filter(Boolean).join(" · ");
+   s.semantic=[opts.focus,...opts.required,opts.focus?root?.vector.slice(0,130):root?.vector,pivot!==root?pivot?.vector.slice(0,150):""].filter(Boolean).join(" · ");
    s.paths=R.plans(root,opts,pivot);
    if(opts.field&&pivot?.fields[opts.field]?.length){
     const value=pivot.fields[opts.field][0];
@@ -485,18 +511,23 @@ async function start73(code,row,field,repeat=false,sourceBatch=null){
    renderResults();
   };
   update();
-  if(!s.db73.has(opts.root)&&budget&&!s.used.has(opts.root)){
+  if(!s.db73.has(opts.root)&&budget&&!s.used.has(opts.root)&&!(budget===1&&(opts.focus||opts.required.length))){
    await fetchPath({label:"Hồ sơ "+opts.root,q:opts.root});update();
   }
   const branch=R.labels[opts.field]||$("branch73").value;
   const order=s.paths.slice().sort((a,b)=>Number(b.label===branch)-Number(a.label===branch)||(s.used.get(a.q)||0)-(s.used.get(b.q)||0));
   const jobs=order.filter((p,i)=>order.findIndex(x=>x.q===p.q)===i&&(s.used.get(p.q)||0)<=90).slice(0,budget-used);
-  if(jobs.length){await Promise.all(jobs.map(fetchPath));update();}
+  if(jobs.length){
+   await Promise.all(jobs.map(fetchPath));update();
+  }
   if(pulled.length){
    try{await D.save(pulled);await updateCount();}catch(e){s.logs.push("Lỗi lưu · "+e.message);}
   }
   const error=s.logs.filter(x=>x.includes("lỗi")).at(-1);
-  const msg=(imported?"Lô đã dán":budget?used+" truy vấn web lần này":"Chỉ kho máy")+" · "+s.db73.size+" mã đạt lọc nguồn"+
+  const dropped=[...stats.rejected].sort((a,b)=>b[1]-a[1]);
+  const reason=stats.total&&dropped.length&&!stats.ok?" · "+dropped[0][0]:"";
+  const msg=(imported?"Lô đã dán":budget?used+" truy vấn web lần này":"Chỉ kho máy")+" · "+s.db73.size+" mã khả dụng · "+stats.ok+"/"+stats.total+" nguồn qua lọc"+reason+
+    (!state.results.length&&!error&&budget&&used&&stats.total===0?" · Web không trả dữ liệu. Thử Google JAV.":"")+
     (!s.db73.has(opts.root)?" · Thiếu hồ sơ "+opts.root+". Kiểm tra mã hoặc thêm mô tả.":"")+
     (error?" · "+error:"");
   $("refreshStatus").textContent=msg;setStatus(msg,!!error);
@@ -733,7 +764,7 @@ function rerank(scope,rows){
    const points=r=>scope.plan73?
      .58*r.score/(r.score+22)+.42*Math.max(0,Math.min(1,((r.cos??floor)-floor)/Math.max(.05,best-floor))):
      (r.roleBoost||0)+.28*r.score/(r.score+15)+.72*Math.max(0,Math.min(1,((r.cos??floor)-floor)/Math.max(.05,best-floor)));
-   state.results=[...all.values()].sort((a,b)=>points(b)-points(a));
+   state.results=[...all.values()].sort((a,b)=>(scope.plan73?(b.focusHits||0)-(a.focusHits||0):0)||points(b)-points(a));
    renderResults();
    if(scope.imported&&!scope.plan73)$("refreshStatus").textContent=scope.label+" · "+state.results.length+" kết quả sau AI · Không gọi SerpAPI";
    aiStatus("Đã so "+scored.length+" mục · "+data.hits+" vector có sẵn"+(data.saved?"":" · Không lưu được bộ nhớ đệm")+" · "+state.results.length+" kết quả");

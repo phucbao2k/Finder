@@ -99,7 +99,9 @@ const Research=(()=>{
   return fold(p.text).includes(fold(t));
  }
  function plans(seed,opts,pivot){
-  const input=uniq([...opts.required.map(alias),...D.tags(opts.focus).map(g=>g[0]),...(seed?.tags||[])]);
+  const typed=uniq([...opts.required.map(alias),...D.tags(opts.focus).map(g=>g[0])]);
+  const explicit=typed.length||opts.focus.trim();
+  const input=explicit?typed:(seed?.tags||[]).slice(0,2);
   const main=uniq([...input.slice(0,4),...(!D.tags(opts.focus).length?[opts.focus]:[]),opts.actor,opts.maker,opts.year]);
   const fallback=strip(seed?.docs[0].r.title).slice(0,75);
   if(!main.length&&fallback)main.push(fallback);
@@ -112,8 +114,13 @@ const Research=(()=>{
    const q=(phrase+" "+tail+" "+opts.avoid.map(t=>'-"'+alias(t).replace(/"/g,"")+'"').join(" ")).trim().slice(0,480);
    if(!paths.some(x=>x.q===q))paths.push({label,q});
   }
-  add("Chủ đề",main,"作品 品番");
-  add("Từ đồng nghĩa",en.length?en.slice(0,4):main,"JAV");
+  if(explicit){
+   const focused=uniq([...input.slice(0,2),...(!D.tags(opts.focus).length?[opts.focus]:[]),opts.actor,opts.maker]);
+   add("Chủ đề",focused,"(site:javlibrary.com OR site:javdatabase.com/movies/ OR site:javdb.com/v/ OR site:dmm.co.jp)");
+  }
+  if(!explicit)add("Chủ đề",main,"作品 品番");
+  add("Từ đồng nghĩa",en.length?en.slice(0,4):main,explicit?"JAV (site:javdatabase.com/movies/ OR site:javlibrary.com OR site:javdb.com/v/)":"JAV");
+  if(explicit)add("Tìm mở rộng",main.slice(0,2),"JAV 品番");
   for(const k of ["series","director","actor","maker"]){
    if(k==="actor"&&opts.ignoreActor||k==="maker"&&opts.ignoreMaker)continue;
    const x=known(seed,k)[0];if(x)add(labels[k],[x,...input.slice(0,2)],"作品 品番");
@@ -165,9 +172,9 @@ const Research=(()=>{
    const score=sum(reasons);
    const row=p.docs[0].r;
    results.push({...row,source:p.docs[0].host,date:known(p,"release")[0]||row.date,actor:p.fields.actor.join(", "),maker:p.fields.maker.join(" / "),sources:p.docs.map(d=>d.r.link),
-    thumbnail:p.docs.find(d=>d.r.thumbnail)?.r.thumbnail,why:reasons.map(r=>r[0]),score,textAI:p.vector,via:links,mode73:true});
+    thumbnail:p.docs.find(d=>d.r.thumbnail)?.r.thumbnail,why:reasons.map(r=>r[0]),score,focusHits:hits.length,textAI:p.vector,via:links,mode73:true});
   }
-  return results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));
+  return results.sort((a,b)=>b.focusHits-a.focusHits||b.score-a.score||a.title.localeCompare(b.title));
  }
  return {intent,catalog,plans,rank,labels,strip,alias,host,words,uniq};
 })();

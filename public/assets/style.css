@@ -162,3 +162,8 @@ body:has(.modal:not(.hidden)),body:has(.lightbox:not(.hidden)){overflow:hidden}
 #resultsPanel.research73 #sortMode{display:none}
 #resultsPanel.research73 #dedupeInfo{display:none}
 @media(max-width:420px){.mode73{display:flex}.mode73 button{flex:auto;font-size:12px;padding:10px 5px}.proof73{padding:10px}}
+#less73 a{display:block;padding:9px 0;border-top:1px solid var(--line)}
+.more73{margin-top:18px;padding:15px;background:#101b30;border:1px solid #354461;border-radius:12px;overflow-wrap:anywhere}
+.more73 summary{cursor:pointer;color:#b6c7e0}
+.more73 p{color:#94aaca;font-size:12px}
+.more73 a{color:#86ddec}
